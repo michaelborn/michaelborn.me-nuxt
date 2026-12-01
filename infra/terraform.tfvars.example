@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars and fill in. Terraform auto-loads that file and git
+# ignores it (.gitignore: infra/*.tfvars), so tokens persist here — no
+# TF_VAR_* exports needed.
+
+domain = "michaelborn.me"
+
+netlify_site_name = "michaelborn-me"
+netlify_team_slug = "your-team-slug"
+
+cloudflare_account_id = "0123456789abcdef0123456789abcdef"
+
+netlify_api_token     = "..."
+cloudflare_api_token  = "..."
+uptimerobot_api_key   = "..."
