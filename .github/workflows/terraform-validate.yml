@@ -1,0 +1,26 @@
+name: Terraform Validate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform-validate.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform-validate.yml"
+
+jobs:
+  validate:
+    name: Validate Terraform config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: terraform validate
+        uses: dflook/terraform-validate@v2
+        with:
+          path: infra
