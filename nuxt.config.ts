@@ -35,7 +35,7 @@ export default defineNuxtConfig({
       markdown: {
         highlight: {
           theme: { default: 'github-light', dark: 'github-dark' },
-          langs: ['js', 'ts', 'html', 'bash', 'sh', 'sql', 'json', 'xml'],
+          langs: ['js', 'ts', 'html', 'bash', 'sh', 'sql', 'json', 'xml', 'hcl', 'yaml', 'toml'],
         },
       },
     },
