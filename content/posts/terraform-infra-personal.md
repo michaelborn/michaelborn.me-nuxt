@@ -1,7 +1,7 @@
 ---
-title: "Terraform for Freelance Clients"
+title: "Automating My Site Infrastructure with Terraform"
 date: '2026-12-03T09:15:00-05:00'
-tags: [ 'terraform', 'freelancing', 'cloudflare', 'namecheap' ]
+tags: [ 'terraform', 'cloudflare', 'namecheap', 'uptime', 'dns', 'infrastructure' ]
 draft: false
 ---
 
@@ -23,7 +23,7 @@ For a simple site like [michaelborn.me](https://michaelborn.me), there are just 
 * Netlify (static site hosting)
 * Uptime Robot (uptime monitors)
 
-Later, I'd like to add [sentry.io](https://sentry.io)... but we'll leave that for another day. :) 
+Later, I'd like to add [sentry.io](https://sentry.io)... but we'll leave that for another day. 🙂 
 
 For each of these I needed to grab an API key or token from my account settings, as well as a few other details. Note that neither Cloudflare domain registration nor Netlify site setup are programmable at this time, so you'll need to set those up through the UI before continuing.
 
@@ -114,7 +114,7 @@ resource "cloudflare_zone" "main" {
 }
 ```
 
-I purposely set `lifecycle.prevent_destroy = true` to prevent terraform from ever destroying (or creating a plan to destroy) this zone. Doing so would be a bit catastrophic for my site, obviously. For my purposes, I consider domain names write-once. :) 
+I purposely set `lifecycle.prevent_destroy = true` to prevent terraform from ever destroying (or creating a plan to destroy) this zone. Doing so would be a bit catastrophic for my site, obviously. For my purposes, I consider domain names write-once. 🙂 
 
 > I actually transferred my domain from Namecheap to Cloudflare during this process for _reasons that I'll blog about later_. When I completed the migration, I discovered that Cloudflare's terraform provider no longer supports domain creation! Not that it matters for existing sites, but it's worth knowing that for new projects you'll be required to use the UI to purchase the domain and do the initial setup. See [this feature request](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7470) for more info.
 
