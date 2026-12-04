@@ -2,10 +2,10 @@
 title: "Terraform for Freelance Clients"
 date: '2026-12-03T09:15:00-05:00'
 tags: [ 'terraform', 'freelancing', 'cloudflare', 'namecheap' ]
-draft: true
+draft: false
 ---
 
-GPT Luna and I just reworked my personal site to automate *nearly* all of its setup in terraform, and thought I'd blog a bit about how it works.
+I just reworked my personal site to automate *nearly* all of its setup in terraform (with some help from GPT Luna), and thought I'd blog a bit about how it works.
 
 - [Define services and variables](#define-services-and-variables)
 - [Domain Registration](#domain-registration)
@@ -13,6 +13,7 @@ GPT Luna and I just reworked my personal site to automate *nearly* all of its se
 - [Netlify Hosting](#netlify-hosting)
 - [Uptime Robot](#uptime-robot)
 - [Validate On Push](#validate-on-push)
+- [Conclusion](#conclusion)
 
 ## Define services and variables
 
@@ -37,9 +38,9 @@ netlify_site_name = "mysitename"
 netlify_team_slug = "myteamslug"
 
 cloudflare_account_id = "xyz_123"
+cloudflare_api_token = "cloudflare_api_token_here"
 
 netlify_api_token    = "netlify_api_token_here"
-cloudflare_api_token = "cloudflare_api_token_here"
 uptimerobot_api_key  = "uptime_robot_api_key"
 ```
 
@@ -51,7 +52,14 @@ echo 'terraform.tfvars' >> .gitignore
 
 ## Domain Registration
 
-Next I needed to set up the cloudflare zone for my domain:
+Next I needed to set up the cloudflare zone for my domain. Again, this requires some cloudflare information in our `terraform.tfvars` file:
+
+```sh
+cloudflare_account_id = "xyz_123"
+cloudflare_api_token = "cloudflare_api_token_here"
+```
+
+Once we have the cloudflare account authenticated, we can define the cloudflare "zone" for this domain:
 
 ```hcl
 resource "cloudflare_zone" "main" {
@@ -67,15 +75,13 @@ resource "cloudflare_zone" "main" {
 }
 ```
 
-Remember that `var.domain` and `var.cloudflare_account_id` are both defined in `terraform.tfvars`.
-
 I purposely set `lifecycle.prevent_destroy = true` to prevent terraform from ever destroying (or creating a plan to destroy) this zone. Doing so would be a bit catastrophic for my site, obviously. For my purposes, I consider domain names write-once. :) 
 
 > I actually transferred my domain from Namecheap to Cloudflare during this process for _reasons that I'll blog about later_. When I completed the migration, I discovered that Cloudflare's terraform provider no longer supports domain creation! Not that it matters for existing sites, but it's worth knowing that for new projects you'll be required to use the UI to purchase the domain and do the initial setup. See [this feature request](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7470) for more info.
 
 ## DNS Records
 
-Next, I needed to define 
+Next, I needed to record the existing DNS records I have for `michaelborn.me`, and point it at the Netlify load balancer:
 
 ```hcl
 resource "cloudflare_dns_record" "apex" {
@@ -88,17 +94,43 @@ resource "cloudflare_dns_record" "apex" {
 }
 ```
 
+For the `www` version, I'll just CNAME that to the root `michaelborn.me`:
 
+```hcl
+resource "cloudflare_dns_record" "www" {
+  zone_id = cloudflare_zone.main.id
+  name    = local.www_hostname
+  content = var.domain
+  type    = "CNAME"
+  ttl     = 1
+  proxied = true
+}
+```
+
+The `ttl=1` tells Cloudflare to use automatic dns expiry. I know it looks like 1 second, but it's not. 😀
 
 ## Netlify Hosting
 
+Netlify's terraform support is admittedly pretty weak. You cannot create Netlify projects using terraform, so if you're following this guide you'll have to manually create the netlify site/project in the netlify dashboard, then grab the site name and copy it into `terraform.tfvars`:
 
+```sh
+netlify_site_name = "michaelbornme-nuxt"
+netlify_team_slug = "michaelborn"
+```
+
+Once I had an existing project and those vars configured in our variable file, I was able to declare the netlify site:
 
 ```hcl
 data "netlify_site" "main" {
   name = var.netlify_site_name
 }
+```
 
+Just to repeat: this does basically nothing besides document the setup. Netlify does not allow writes to the site from terraform!
+
+Here's where we can actually declare and define some modifiable config - the domain settings for this site:
+
+```hcl
 resource "netlify_site_domain_settings" "main" {
   site_id        = data.netlify_site.main.id
   custom_domain  = "www.${var.domain}"
@@ -106,7 +138,9 @@ resource "netlify_site_domain_settings" "main" {
 }
 ```
 
-Here `www` is the primary domain, and the apex → www 301 redirect is owned by `netlify.toml` — Netlify's documented pattern when DNS lives outside Netlify:
+This tells Netlify to use `www.michaelborn.me` as the primary domain.
+
+I could have used this section for a redirect from `michaelborn.me` -> `www.michaelborn.me`, buuuut I already handle that via my `netlify.toml` config file:
 
 ```toml
 [[redirects]]
@@ -115,15 +149,17 @@ to = "https://www.michaelborn.me/:splat"
 status = 301
 ```
 
-Build settings stay in `netlify.toml` too. When the site is git-connected, the repo file wins anyway, so there's no sense duplicating it in Terraform.
-
 ## Uptime Robot
+
+The last service I set up with terraform was an uptime monitor courtesy of [Uptime Robot's generous free plan](https://uptimerobot.com/pricing/). (For my personal site, a 5 minute monitor is fine. For client projects, you'll probably want a 60s check.)
+
+This one's pretty straightforward. We define an `uptimerobot_monitor` resource for `michaelborn.me`, give it the url to hit and an interval to use, then set a 30 second timeout.
 
 ```hcl
 resource "uptimerobot_monitor" "www" {
   name     = var.domain
   type     = "HTTP"
-  url      = "https://${var.domain}"
+  url      = "https://www.${var.domain}"
   interval = 300
   timeout  = 30
 
@@ -134,6 +170,31 @@ resource "uptimerobot_monitor" "www" {
 
 ## Validate On Push
 
+Before calling this "done", I wanted to know my terraform config was valid on each new build. I achieved that via a simple github actions workflow which runs on push any time a file under `infra/` is changed:
+
+```yaml
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "infra/**"
+```
+
+If one of those changes is detected, a simple `validate` job clones the repo and runs `terraform validate` on the infra directory:
+
+```yaml
+- name: terraform validate
+  uses: dflook/terraform-validate@v2
+  with:
+    path: infra
+```
+
+The entire workflow looks like this:
+
 ```yaml
 name: Terraform Validate
 
@@ -142,12 +203,10 @@ on:
     branches: [main]
     paths:
       - "infra/**"
-      - ".github/workflows/terraform-validate.yml"
   pull_request:
     branches: [main]
     paths:
       - "infra/**"
-      - ".github/workflows/terraform-validate.yml"
 
 jobs:
   validate:
@@ -162,3 +221,13 @@ jobs:
         with:
           path: infra
 ```
+
+I quickly tested this by adding a space in `terraform {...}` immediately breaking my `main.tf` file. Here's what that failure looks like:
+
+![example of broken terraform config causing a build failure. Image shows 'Error: Unsupported block type... Blocks of type "terraf" are not expected here.'](/images/blog/terraform-validation-failure-github-actions.png)
+
+## Conclusion
+
+This is a simple terraform setup for a simple personal site. Terraform becomes a lot more useful when working with AWS, Azure, or other cloud hosting providers that "treat servers like cattle". My one gripe is that much of this setup (cloudflare and netlify) still requires manual UI work. Well, what are you going to do? I'm still happy with the result!
+
+Note that I used GPT Luna heavily to create the initial terraform config, so I can't take all the credit for this. I've adjusted it to my liking, and have simplified my setup a bit for this post.
