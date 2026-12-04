@@ -34,10 +34,3 @@ resource "uptimerobot_monitor" "www" {
     },
   ]
 }
-
-# The only genuinely new resource: a public status page. Delete this block
-# if you don't want one.
-resource "uptimerobot_psp" "status" {
-  name        = "${var.domain} status"
-  monitor_ids = [uptimerobot_monitor.www.id]
-}

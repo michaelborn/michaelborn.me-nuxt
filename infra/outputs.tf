@@ -1,5 +1,5 @@
 output "cloudflare_nameservers" {
-  description = "Set both of these as custom nameservers at Namecheap."
+  description = "Nameservers assigned to the zone. Registration is on Cloudflare Registrar, so these are set automatically — reference only."
   value       = cloudflare_zone.main.name_servers
 }
 
@@ -8,7 +8,7 @@ output "cloudflare_zone_id" {
 }
 
 output "cloudflare_zone_status" {
-  description = "pending until Namecheap nameservers are switched, then active."
+  description = "Zone status — active; delegation and registration both live on Cloudflare."
   value       = cloudflare_zone.main.status
 }
 

@@ -1,18 +1,17 @@
-# Infra plan — Namecheap + Cloudflare + Netlify (+ UptimeRobot)
+# Infra plan — Cloudflare + Netlify (+ UptimeRobot)
 
-Terraform wiring for michaelborn.me: registered at Namecheap, DNS on Cloudflare,
-site on Netlify, uptime monitoring on UptimeRobot.
+Terraform wiring for michaelborn.me: registered at Cloudflare Registrar, DNS
+on Cloudflare, site on Netlify, uptime monitoring on UptimeRobot.
 
 ```mermaid
 flowchart LR
-  NC[Namecheap<br/>registrar] -- delegates NS --> CF[Cloudflare<br/>DNS zone]
-  CF -- flattened CNAME<br/>apex + www --> NET[Netlify<br/>site + custom domain]
+  CF[Cloudflare<br/>registrar + DNS zone] -- flattened CNAME<br/>apex + www --> NET[Netlify<br/>site + custom domain]
   UR[UptimeRobot<br/>monitor + status page] -- HTTPS check --> NET
 ```
 
 | Layer | Where | Terraform-managed? |
 | --- | --- | --- |
-| Domain registration | Namecheap | **No — deliberate** (see "Why Namecheap isn't in Terraform") |
+| Domain registration | Cloudflare Registrar | **No — no provider support yet** (see "Why the registration isn't in Terraform") |
 | DNS | Cloudflare | Yes — `cloudflare.tf` (zone + full record set: site, Zoho mail, SMTP2GO, verification) |
 | Site + custom domains | Netlify | Yes — `netlify.tf` (site must already exist; build config stays in `../netlify.toml`) |
 | Uptime monitoring | UptimeRobot | Yes — `uptimerobot.tf` (monitor + public status page) |
@@ -62,25 +61,17 @@ monitor are all imported (see "Importing existing resources"), so `terraform
 plan` shows no changes to any of them — the only thing the first apply
 creates is the public status page.
 
-### 3. Cut over nameservers at Namecheap — already done
+### 3. Registrar + nameservers — done
 
-The domain still *renews* at Namecheap (registration hasn't moved — see
-"Later: move registration to Cloudflare"), but it already delegates DNS to
-Cloudflare: the zone is **active** on `bailey`/`yichun.ns.cloudflare.com`.
-Keep the rest of this step only as a rebuild-from-scratch reference:
-
-Namecheap → Domain List → Manage → **Nameservers → Custom DNS** → paste the
-two values from:
-
-```bash
-terraform output cloudflare_nameservers
-```
-
-**Before** flipping: if the domain currently resolves via Namecheap
-BasicDNS/Netlify DNS or anywhere else, snapshot and recreate *every* live
-record (especially MX/SPF/DKIM/DMARC if the domain handles mail) in
-`cloudflare.tf` and re-apply. DNS-only website records are already covered by
-the two CNAMEs above.
+The domain was originally registered at Namecheap with DNS delegated to
+Cloudflare; the registration has since been transferred to **Cloudflare
+Registrar**. Renewal billing now runs through Cloudflare, and the zone's
+nameservers (`bailey`/`yichun.ns.cloudflare.com`) are assigned automatically —
+no nameserver configuration step remains. Rebuild-from-scratch reference: if
+the registration ever lives elsewhere again, set the assigned nameservers as
+custom DNS at that registrar (values from `terraform output
+cloudflare_nameservers`), snapshotting and recreating every live record in
+`cloudflare.tf` first — especially MX/SPF/DKIM, since this domain handles mail.
 
 ### 4. Verify
 
@@ -155,29 +146,32 @@ terraform import uptimerobot_monitor.www <monitor_id>
 
 Then `terraform plan` should show no changes.
 
-## Why Namecheap isn't in Terraform
+## Why the registration isn't in Terraform
 
-There is no maintained official Namecheap provider, enabling API access buys
-almost nothing, and the long-term plan is Cloudflare Registrar anyway — a
-registrar transfer is a dashboard + EPP-code process on both sides, not
-something Terraform manages. Namecheap's only roles here (nameserver switch
-now, transfer release later) take about two minutes each in the dashboard.
+Cloudflare Registrar currently has no Terraform surface: the old
+`cloudflare_registrar_domain` resource (and its data sources) were removed in
+provider v5.28.0 because the legacy Registrar API endpoints they wrapped
+reached end-of-life on 2026-09-27, and the replacement Registrar API
+(`/accounts/{account_id}/registrar/registrations`) has no resource yet —
+read-only data sources are planned first, with a managed resource still an
+open feature request
+([cloudflare/terraform-provider-cloudflare#7470](https://github.com/cloudflare/terraform-provider-cloudflare/issues/7470)).
+Until one ships, registration settings — auto-renew, transfer lock, WHOIS
+privacy, renewal billing — are managed in the Cloudflare dashboard under
+Domain Registration. Everything DNS-related remains Terraform-managed, and
+delegation needs no attention: a domain registered at Cloudflare Registrar
+uses its assigned nameservers automatically.
 
-## Later: move registration to Cloudflare
+## Registrar transfer — history
 
-Delegation is done; registration isn't. The domain still renews at Namecheap
-today, and this setup is deliberately transfer-ready — Cloudflare Registrar
-*requires* the zone to be active on Cloudflare DNS, which it already is.
-
-1. Wait until the domain is ≥60 days past registration or the last registrant
-   change (ICANN transfer lock).
-2. Namecheap: Domain List → Manage → disable **Transfer Lock**, copy the
-   **EPP/auth code**, disable auto-renew.
-3. Cloudflare dashboard → Domain Registration → Transfer Domains → enter the
-   domain + EPP code → pay one year at-cost renewal → approve the
-   confirmation emails → ~5–7 days (Namecheap can expedite the release).
-4. Afterward: registrar billing runs through Cloudflare; DNS is untouched and
-   nothing in Terraform changes.
+The original setup registered the domain at Namecheap and delegated DNS to
+Cloudflare. Cloudflare Registrar requires exactly that (zone active on
+Cloudflare DNS), so the plan was always to transfer once the ICANN 60-day
+lock allowed it: disable Transfer Lock and copy the EPP/auth code at
+Namecheap → Cloudflare dashboard → Domain Registration → Transfer Domains →
+pay the at-cost one-year renewal → ~5–7 days. That transfer is complete:
+registrar billing and renewals now run through Cloudflare, DNS was
+untouched, and nothing in Terraform changed when it landed.
 
 ## Files
 

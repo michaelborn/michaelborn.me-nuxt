@@ -1,3 +1,9 @@
+# michaelborn.me is registered at Cloudflare Registrar (transferred in from
+# Namecheap), so the zone's nameservers are assigned automatically. There is
+# no registrar block: the provider removed cloudflare_registrar_domain in
+# v5.28.0 (legacy Registrar API end-of-life) and the new Registrar API has no
+# resource yet — registration settings live in the dashboard. See README,
+# "Why the registration isn't in Terraform".
 resource "cloudflare_zone" "main" {
   account = {
     id = var.cloudflare_account_id

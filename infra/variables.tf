@@ -1,5 +1,5 @@
 variable "domain" {
-  description = "Apex domain registered at Namecheap, DNS hosted on Cloudflare."
+  description = "Apex domain — registered at Cloudflare Registrar, DNS hosted on Cloudflare."
   type        = string
   default     = "michaelborn.me"
 }
