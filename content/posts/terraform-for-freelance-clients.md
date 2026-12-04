@@ -23,7 +23,6 @@ For a simple site like [michaelborn.me](https://michaelborn.me), there are just 
 * Netlify (static site hosting)
 * Uptime Robot (uptime monitors)
 
-
 Later, I'd like to add [sentry.io](https://sentry.io)... but we'll leave that for another day. :) 
 
 For each of these I needed to grab an API key or token from my account settings, as well as a few other details. Note that neither Cloudflare domain registration nor Netlify site setup are programmable at this time, so you'll need to set those up through the UI before continuing.
@@ -50,6 +49,46 @@ For anyone following along, it it is HIGHLY important you ignore this file from 
 echo 'terraform.tfvars' >> .gitignore
 ```
 
+After defining the various api keys and secrets, I then created `main.tf` to define the basic providers I'll be working with, and the terraform provider versions:
+
+```hcl
+terraform {
+  required_version = ">= 1.8"
+
+  required_providers {
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.0"
+    }
+    netlify = {
+      source  = "netlify/netlify"
+      version = "~> 0.4.0"
+    }
+    uptimerobot = {
+      source  = "uptimerobot/uptimerobot"
+      version = "~> 1.15"
+    }
+  }
+}
+```
+
+Then I configured each provider with their api keys:
+
+```hcl
+provider "cloudflare" {
+  api_token = var.cloudflare_api_token
+}
+
+provider "netlify" {
+  token             = var.netlify_api_token
+  default_team_slug = var.netlify_team_slug
+}
+
+provider "uptimerobot" {
+  api_key = var.uptimerobot_api_key
+}
+```
+
 ## Domain Registration
 
 Next I needed to set up the cloudflare zone for my domain. Again, this requires some cloudflare information in our `terraform.tfvars` file:
@@ -59,7 +98,7 @@ cloudflare_account_id = "xyz_123"
 cloudflare_api_token = "cloudflare_api_token_here"
 ```
 
-Once we have the cloudflare account authenticated, we can define the cloudflare "zone" for this domain:
+Once we have the cloudflare account authenticated, we can define the cloudflare "zone" for this domain by creating a new `cloudflare.tf` file:
 
 ```hcl
 resource "cloudflare_zone" "main" {
@@ -81,7 +120,9 @@ I purposely set `lifecycle.prevent_destroy = true` to prevent terraform from eve
 
 ## DNS Records
 
-Next, I needed to record the existing DNS records I have for `michaelborn.me`, and point it at the Netlify load balancer:
+Next, I needed to record the existing DNS records I have for `michaelborn.me`, and point it at the Netlify load balancer.
+
+For each of these, I simply needed to add a `cloudflare_dns_record` resource, name it, and add the block to my `cloudflare.tf` file:
 
 ```hcl
 resource "cloudflare_dns_record" "apex" {
@@ -93,6 +134,8 @@ resource "cloudflare_dns_record" "apex" {
   proxied = true  # orange cloud: TLS terminates at Cloudflare's edge
 }
 ```
+
+> I used GPT Luna heavily for this portion by copy/pasting DNS records from my cloudflare DNS dashboard. This saved me a ton of time over manually editing these dns record configs, but please note that [terraform allows generating resource config via `terraform plan -generate-config-out="generated_resources.tf"`](https://developer.hashicorp.com/terraform/language/import/generating-configuration).
 
 For the `www` version, I'll just CNAME that to the root `michaelborn.me`:
 
