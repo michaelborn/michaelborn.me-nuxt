@@ -24,3 +24,8 @@ jobs:
         uses: dflook/terraform-validate@v2
         with:
           path: infra
+
+      - name: tflint
+        uses: terraform-linters/tflint-action@v4
+        with:
+          directory: infra
