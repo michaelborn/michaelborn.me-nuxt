@@ -15,7 +15,7 @@ test('static site supports hydrated navigation between articles, tags, and archi
   await page.getByRole('link', { name: latestPost.title, exact: true }).click()
   await expect(page).toHaveURL(new URL(latestPost.path, 'http://localhost:4173').href)
   await expect(page.locator('h1')).toHaveText(latestPost.title)
-  await expect(page).toHaveTitle(`${latestPost.title} — Software Engineer`)
+  await expect(page).toHaveTitle(latestPost.title)
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://www.michaelborn.me${latestPost.path}`)
   const tag = latestPost.tags[0]
   await page.getByRole('link', { name: tag, exact: true }).click()
@@ -24,7 +24,7 @@ test('static site supports hydrated navigation between articles, tags, and archi
   await expect(page.locator('h1')).toHaveText('All posts')
   await page.getByRole('link', { name: 'CFScript Gotchas and Syntax Guides' }).click()
   await expect(page.locator('h1')).toHaveText('CFScript Gotchas and Syntax Guides')
-  await expect(page).toHaveTitle('CFScript Gotchas and Syntax Guides — Software Engineer')
+  await expect(page).toHaveTitle('CFScript Gotchas and Syntax Guides')
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://www.michaelborn.me/posts/cfscript-gotchas/')
   await expect(page.locator('pre').first()).toBeVisible()
   expect(errors).toEqual([])

@@ -9,7 +9,7 @@ export function usePageSeo(options: {
   const route = useRoute()
   const config = useRuntimeConfig()
   const canonical = new URL(canonicalPath(route.path), config.public.siteUrl).href
-  const title = options.title === site.title ? site.title : `${options.title} — ${site.title}`
+  const title = options.title
   const description = options.description || site.description
 
   useSeoMeta({
