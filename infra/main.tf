@@ -1,4 +1,4 @@
-terraform {
+terraf "orm" {
   required_version = ">= 1.8"
 
   required_providers {
