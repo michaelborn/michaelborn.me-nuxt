@@ -181,7 +181,7 @@ untouched, and nothing in Terraform changed when it landed.
 | `variables.tf`, `terraform.tfvars.example` | inputs; copy to gitignored `terraform.tfvars` (tokens included) |
 | `cloudflare.tf` | zone + full record set: proxied site records, Zoho mail, SMTP2GO, verification TXTs |
 | `netlify.tf` | site lookup + domain attachment (www primary) |
-| `uptimerobot.tf` | existing monitor adopted exactly (alert contacts + eu region kept) + public status page |
+| `uptimerobot.tf` | existing monitor adopted exactly (alert contacts + eu region kept) + the shared **Webango** status page (PSP 297934, imported) — cross-repo monitors (ArtByLMR, Signature Construction, JesseBorn) attached via `data.uptimerobot_monitor` lookups. New site on the page = add its monitor id + apply. |
 | `outputs.tf` | assigned nameservers, zone id/status, site id |
 
 ## Supply-chain hygiene
