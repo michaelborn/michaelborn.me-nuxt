@@ -183,3 +183,15 @@ untouched, and nothing in Terraform changed when it landed.
 | `netlify.tf` | site lookup + domain attachment (www primary) |
 | `uptimerobot.tf` | existing monitor adopted exactly (alert contacts + eu region kept) + public status page |
 | `outputs.tf` | assigned nameservers, zone id/status, site id |
+
+## Supply-chain hygiene
+
+Provider versions in `main.tf` are **exact pins**, `infra/.terraform.lock.hcl`
+is committed, and CI validates with `terraform init -lockfile=readonly` — so
+nothing upgrades or drifts automatically. Never run `terraform init -upgrade`
+casually: to upgrade a provider, bump its pin and refresh the lock file
+together in one reviewed change. The workflow's GitHub Actions are pinned to
+commit SHAs for the same reason. Context: HCSEC-2026-64 (Dec 2026) —
+HashiCorp's CI was compromised with release-signing credentials at risk. Our
+providers (cloudflare/netlify/uptimerobot) are third-party and out of scope
+of that incident, but the discipline is cheap and applies everywhere.

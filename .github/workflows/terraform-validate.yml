@@ -17,15 +17,42 @@ jobs:
     name: Validate Terraform config
     runs-on: ubuntu-latest
     steps:
+      # Actions pinned to full commit SHAs (tags are mutable), per the
+      # supply-chain hygiene from HCSEC-2026-64 (HashiCorp CI compromise,
+      # Dec 2026). Bump deliberately: verify the upstream repo, then update
+      # both the SHA and the version comment.
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      # -lockfile=readonly: CI can never upgrade providers or rewrite
+      # .terraform.lock.hcl — init fails if the committed lock does not
+      # exactly satisfy the pinned versions. Upgrades are a deliberate,
+      # reviewed change (bump the pin + refresh the lock file locally).
+      - name: terraform init (readonly lockfile)
+        working-directory: infra
+        run: terraform init -backend=false -input=false -lockfile=readonly
 
       - name: terraform validate
-        uses: dflook/terraform-validate@v2
+        working-directory: infra
+        run: terraform validate
+
+      # tflint-action@v4 is dead (repo removed upstream) — replaced with
+      # the official setup-tflint pattern, also SHA-pinned.
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
         with:
-          path: infra
+          tflint_version: v0.65.0
 
       - name: tflint
-        uses: terraform-linters/tflint-action@v4
-        with:
-          directory: infra
+        working-directory: infra
+        run: |
+          tflint --init
+          tflint -f compact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
