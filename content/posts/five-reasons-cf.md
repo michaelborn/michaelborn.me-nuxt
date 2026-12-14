@@ -65,7 +65,7 @@ Let's face it: If you can program well in ColdFusion, you are a unicorn in a fai
 
 ## The CF Community
 
-The CF community is, quite frankly, awesome, and it all stems from the [CFML Slack Group](https://cfml.slack.com). Got a syntax question? Ask Slack. Struggling with getting started with the Coldbox framework? Ask Slack. Often questions concerning ORM usage are answered by none other than [John Wish, author of THE book on Coldfusion ORM](https://www.coldfusionormbook.com/). I myself recently asked a question concerning the [CommandBox CLI tool](https://www.ortussolutions.com/products/commandbox), and not only received an answer from [Brad Wood](http://wwvv.codersrevolution.com/), but he also updated CommandBox *within 48 hours* to prevent further such issues in the future. Pretty good customer service for an open-source project. 😉
+The CF community is, quite frankly, awesome, and it all stems from the [CFML Slack Group](https://cfml.slack.com). Got a syntax question? Ask Slack. Struggling with getting started with the Coldbox framework? Ask Slack. Often questions concerning ORM usage are answered by none other than [John Wish, author of THE book on Coldfusion ORM](https://www.coldfusionormbook.com/). I myself recently asked a question concerning the [CommandBox CLI tool](https://www.ortussolutions.com/products/commandbox), and not only received an answer from [Brad Wood](https://www.codersrevolution.com/), but he also updated CommandBox *within 48 hours* to prevent further such issues in the future. Pretty good customer service for an open-source project. 😉
 
 ## Conclusion
 

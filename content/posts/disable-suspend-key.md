@@ -57,7 +57,7 @@ I did a system restart to lock in this change, and walla! No more accidental sus
 
 -----------
 
-This is the first time I've ever heard of `xmodmap`, so I added [this LinuxVault page to my reading list](2) for future reference.
+This is the first time I've ever heard of `xmodmap`, so I added [this LinuxVault page to my reading list][2] for future reference.
 
 [1]: https://askubuntu.com/a/1245590
 [2]: https://www.thelinuxvault.net/blog/how-to-remap-keys-with-xmodmap/
