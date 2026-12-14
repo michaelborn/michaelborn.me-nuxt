@@ -1,5 +1,5 @@
 ---
-title: "Disable Keyboard 'Suspend' Key"
+title: "TIL: How to Disable My Keyboard 'Suspend' Key"
 date: '2026-12-11T16:19:13-05:00'
 tags: [ 'xmodmap', 'til' ]
 draft: false
