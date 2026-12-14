@@ -1,7 +1,18 @@
 <script setup lang="ts">
 const { data: posts } = await allPosts()
-const tags = computed(() => [...new Set((posts.value ?? []).flatMap(post => post.tags))].sort())
-const countFor = (tag: string) => (posts.value ?? []).filter(post => post.tags.includes(tag)).length
+const tagCounts = computed(() => {
+  const counts = new Map<string, number>()
+  for (const post of posts.value ?? []) {
+    for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
+  }
+  return counts
+})
+const tags = computed(() =>
+  [...tagCounts.value.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([tag]) => tag),
+)
+const countFor = (tag: string) => tagCounts.value.get(tag) ?? 0
 usePageSeo({ title: 'Tags', description: 'Browse articles by topic on michaelborn.me.' })
 </script>
 
